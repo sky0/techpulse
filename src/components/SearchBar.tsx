@@ -2,14 +2,23 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { searchArticles } from "@/data/articles";
-import { getAuthorById } from "@/data/authors";
 import { formatCategory } from "@/lib/utils";
 import { CATEGORY_COLORS } from "@/types";
+import { useStore } from "@/lib/store";
 
 export function SearchBar({ initialQuery = "" }: { initialQuery?: string }) {
   const [query, setQuery] = useState(initialQuery);
-  const results = query.trim() ? searchArticles(query) : [];
+  const { publishedArticles, getAuthor } = useStore();
+  const q = query.toLowerCase().trim();
+  const results = q
+    ? publishedArticles.filter(
+        (a) =>
+          a.title.toLowerCase().includes(q) ||
+          a.excerpt.toLowerCase().includes(q) ||
+          a.tags.some((t) => t.toLowerCase().includes(q)) ||
+          a.category.toLowerCase().includes(q)
+      )
+    : [];
 
   return (
     <div className="relative">
@@ -48,7 +57,7 @@ export function SearchBar({ initialQuery = "" }: { initialQuery?: string }) {
                 {results.length} result{results.length !== 1 ? "s" : ""}
               </p>
               {results.map((article) => {
-                const author = getAuthorById(article.authorId);
+                const author = getAuthor(article.authorId);
                 return (
                   <Link
                     key={article.id}

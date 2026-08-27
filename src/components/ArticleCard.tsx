@@ -1,9 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import type { Category } from "@/types";
 import { CATEGORY_COLORS } from "@/types";
-import { getAuthorById } from "@/data/authors";
 import type { Article } from "@/types";
 import { formatDate, formatCategory } from "@/lib/utils";
+import { useStore } from "@/lib/store";
 
 interface ArticleCardProps {
   article: Article;
@@ -11,7 +12,8 @@ interface ArticleCardProps {
 }
 
 export function ArticleCard({ article, featured = false }: ArticleCardProps) {
-  const author = getAuthorById(article.authorId);
+  const { getAuthor } = useStore();
+  const author = getAuthor(article.authorId);
 
   if (featured) {
     return (

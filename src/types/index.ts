@@ -7,12 +7,18 @@ export type Category =
   | "mobile"
   | "data";
 
+export type ArticleStatus = "draft" | "published";
+
 export interface Author {
   id: string;
   name: string;
   bio: string;
   avatar: string;
   role: string;
+}
+
+export interface User extends Author {
+  email: string;
 }
 
 export interface Article {
@@ -29,6 +35,43 @@ export interface Article {
   publishedAt: string;
   readingTime: number;
   featured?: boolean;
+  status?: ArticleStatus;
+  membersOnly?: boolean;
+}
+
+export interface ResponseComment {
+  id: string;
+  articleId: string;
+  authorId: string;
+  authorName: string;
+  authorAvatar: string;
+  body: string;
+  createdAt: string;
+  claps: number;
+}
+
+export interface Highlight {
+  id: string;
+  articleId: string;
+  text: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface ReadingList {
+  id: string;
+  name: string;
+  articleIds: string[];
+  createdAt: string;
+}
+
+export interface AppNotification {
+  id: string;
+  type: "follow" | "clap" | "response" | "publish" | "highlight";
+  text: string;
+  href: string;
+  read: boolean;
+  createdAt: string;
 }
 
 export const CATEGORY_LABELS: Record<Category, string> = {
@@ -50,3 +93,13 @@ export const CATEGORY_COLORS: Record<Category, string> = {
   mobile: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
   data: "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300",
 };
+
+export const CATEGORIES: Category[] = [
+  "ai",
+  "frontend",
+  "backend",
+  "devops",
+  "security",
+  "mobile",
+  "data",
+];

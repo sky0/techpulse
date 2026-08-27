@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import type { Author } from "@/types";
-import { getArticlesByAuthor } from "@/data/articles";
+import { FollowAuthorButton } from "@/components/FollowButton";
+import { useStore } from "@/lib/store";
 
 interface AuthorCardProps {
   author: Author;
@@ -8,7 +11,8 @@ interface AuthorCardProps {
 }
 
 export function AuthorCard({ author, expanded = false }: AuthorCardProps) {
-  const articleCount = getArticlesByAuthor(author.id).length;
+  const { publishedArticles } = useStore();
+  const articleCount = publishedArticles.filter((a) => a.authorId === author.id).length;
 
   if (expanded) {
     return (
@@ -33,6 +37,9 @@ export function AuthorCard({ author, expanded = false }: AuthorCardProps) {
             <p className="mt-3 text-xs text-stone-500">
               {articleCount} article{articleCount !== 1 ? "s" : ""} published
             </p>
+            <div className="mt-3">
+              <FollowAuthorButton authorId={author.id} compact />
+            </div>
           </div>
         </div>
       </div>

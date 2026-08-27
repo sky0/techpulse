@@ -38,9 +38,9 @@ export function Footer() {
             </h3>
             <ul className="space-y-2 text-sm text-stone-600 dark:text-stone-400">
               <li><Link href="/explore" className="hover:text-blue-600 dark:hover:text-blue-400">Explore</Link></li>
-              <li><span className="cursor-default">About</span></li>
-              <li><span className="cursor-default">Writers</span></li>
-              <li><span className="cursor-default">Privacy</span></li>
+              <li><Link href="/write" className="hover:text-blue-600 dark:hover:text-blue-400">Write</Link></li>
+              <li><Link href="/me/library" className="hover:text-blue-600 dark:hover:text-blue-400">Library</Link></li>
+              <li><Link href="/signin" className="hover:text-blue-600 dark:hover:text-blue-400">Sign in</Link></li>
             </ul>
           </div>
         </div>
