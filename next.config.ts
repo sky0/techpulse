@@ -7,10 +7,8 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: isStaticExport,
   },
+  allowedDevOrigins: ["*.trycloudflare.com", "*.loca.lt"],
+  ...(isStaticExport ? { output: "export" as const } : {}),
 };
-
-if (isStaticExport) {
-  nextConfig.output = "export";
-}
 
 export default nextConfig;
