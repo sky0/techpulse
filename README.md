@@ -29,3 +29,11 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Deploy on Hostinger
+
+Full steps: **[HOSTINGER.md](./HOSTINGER.md)**
+
+- **Node.js web app (recommended):** hPanel → Websites → Add Website → Node.js web app. Import this GitHub repo. Framework `next`, Node **20+**, build `build`, output `.next`.
+- **Shared hosting:** `npm run build:static`, then upload the contents of `out/` to `public_html`.
+- **Zip upload:** `npm run pack:hostinger` and upload `techpulse-hostinger.zip` in hPanel.

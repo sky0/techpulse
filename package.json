@@ -2,9 +2,14 @@
   "name": "techpulse",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:static": "STATIC_EXPORT=1 next build",
+    "pack:hostinger": "bash scripts/pack-hostinger.sh",
     "start": "next start",
     "lint": "eslint"
   },
