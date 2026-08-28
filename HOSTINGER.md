@@ -32,7 +32,9 @@ Hostinger builds Next.js in **standalone server mode**. Do not set `output: "exp
    | Output directory | `.next` |
    | Entry file | leave empty (ignored for Next.js) |
 
-6. Click **Deploy**.
+6. Add environment variable `DATABASE_URL` pointing at a PostgreSQL instance (Hostinger managed DB or an external provider). Then run `npx prisma db push && npm run db:seed` once, or add that to the build command: `prisma db push && prisma db seed && next build`.
+
+7. Click **Deploy**.
 7. Point your domain at the new website (hPanel → **Domains**).
 
 Every push to the connected branch triggers a rebuild.
@@ -94,4 +96,4 @@ Put Nginx in front and proxy to port 3000. Attach SSL with Hostinger or Certbot.
 
 ## After it is live
 
-Claps, drafts, and follows are stored in the visitor’s browser (`localStorage`), not on Hostinger’s server. That works on any of the options above.
+Stories, accounts, claps, follows, and lists live in **PostgreSQL**. Shared-hosting static export cannot use the database — use Node.js web app or a VPS with `DATABASE_URL`.

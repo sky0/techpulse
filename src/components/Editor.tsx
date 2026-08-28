@@ -41,8 +41,8 @@ export function Editor() {
     setLoaded(true);
   }, [ready, editSlug, getArticle]);
 
-  function persist(status: Article["status"]) {
-    const article = saveArticle({
+  async function persist(status: Article["status"]) {
+    const article = await saveArticle({
       id: articleId,
       title,
       subtitle,

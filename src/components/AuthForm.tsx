@@ -28,13 +28,13 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
 
       <form
         className="mt-10 space-y-4"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const fd = new FormData(e.currentTarget);
           const email = String(fd.get("email") || "");
           const name = String(fd.get("name") || "");
           if (!email) return;
-          signIn(email, name || undefined);
+          await signIn(email, name || undefined);
           router.push(next);
         }}
       >
@@ -68,8 +68,8 @@ export function AuthForm({ mode }: { mode: "signin" | "signup" }) {
             <button
               key={a.id}
               type="button"
-              onClick={() => {
-                signIn(`${a.id}@techpulse.dev`, a.name);
+              onClick={async () => {
+                await signIn(`${a.id}@techpulse.dev`, a.name);
                 router.push(next);
               }}
               className="flex items-center gap-3 rounded-xl border border-stone-200 px-3 py-2 text-left hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-900"

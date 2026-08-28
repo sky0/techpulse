@@ -19,17 +19,11 @@ import type {
   ResponseComment,
   User,
 } from "@/types";
-import { articles as seedArticles } from "@/data/articles";
-import { authors } from "@/data/authors";
-import { seedClaps, seedResponses } from "@/data/seed";
-import { estimateReadingTime, slugify, textToHtml, uid } from "@/lib/utils";
-
-const STORAGE_KEY = "techpulse-state-v1";
 
 interface PersistedState {
   user: User | null;
   users: User[];
-  userArticles: Article[];
+  articles: Article[];
   clapsByUser: Record<string, number>;
   clapTotals: Record<string, number>;
   bookmarks: string[];
@@ -42,62 +36,29 @@ interface PersistedState {
   responseClaps: Record<string, number>;
 }
 
-const defaultState: PersistedState = {
+const emptyState: PersistedState = {
   user: null,
   users: [],
-  userArticles: [],
+  articles: [],
   clapsByUser: {},
-  clapTotals: { ...seedClaps },
+  clapTotals: {},
   bookmarks: [],
-  lists: [
-    {
-      id: "reading-list",
-      name: "Reading list",
-      articleIds: [],
-      createdAt: new Date().toISOString(),
-    },
-  ],
+  lists: [],
   followingAuthors: [],
   followingTopics: [],
-  responses: seedResponses,
+  responses: [],
   highlights: [],
-  notifications: [
-    {
-      id: "n-welcome",
-      type: "publish",
-      text: "Welcome to TechPulse. Follow writers and topics to personalize your feed.",
-      href: "/explore",
-      read: false,
-      createdAt: new Date().toISOString(),
-    },
-  ],
+  notifications: [],
   responseClaps: {},
 };
-
-function loadState(): PersistedState {
-  if (typeof window === "undefined") return defaultState;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultState;
-    const parsed = JSON.parse(raw) as Partial<PersistedState>;
-    return {
-      ...defaultState,
-      ...parsed,
-      clapTotals: { ...seedClaps, ...parsed.clapTotals },
-      responses: parsed.responses?.length ? parsed.responses : seedResponses,
-      lists: parsed.lists?.length ? parsed.lists : defaultState.lists,
-    };
-  } catch {
-    return defaultState;
-  }
-}
 
 interface StoreValue extends PersistedState {
   ready: boolean;
   publishedArticles: Article[];
   allArticles: Article[];
-  signIn: (email: string, name?: string) => User;
-  signOut: () => void;
+  userArticles: Article[];
+  signIn: (email: string, name?: string) => Promise<User>;
+  signOut: () => Promise<void>;
   updateProfile: (patch: Partial<User>) => void;
   requireUser: () => User | null;
   clap: (articleId: string) => void;
@@ -122,7 +83,7 @@ interface StoreValue extends PersistedState {
     coverImage: string;
     membersOnly: boolean;
     status: ArticleStatus;
-  }) => Article;
+  }) => Promise<Article>;
   deleteArticle: (id: string) => void;
   getArticle: (slug: string) => Article | undefined;
   getAuthor: (id: string) => User | import("@/types").Author | undefined;
@@ -130,27 +91,41 @@ interface StoreValue extends PersistedState {
 
 const StoreContext = createContext<StoreValue | null>(null);
 
+async function api<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || res.statusText);
+  }
+  return res.json() as Promise<T>;
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PersistedState>(defaultState);
+  const [state, setState] = useState<PersistedState>(emptyState);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    setState(loadState());
+  const refresh = useCallback(async () => {
+    const data = await api<PersistedState>("/api/bootstrap");
+    setState(data);
     setReady(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state, ready]);
+    refresh().catch(() => setReady(true));
+  }, [refresh]);
 
-  const allArticles = useMemo(() => {
-    const map = new Map<string, Article>();
-    for (const a of seedArticles) map.set(a.id, a);
-    for (const a of state.userArticles) map.set(a.id, a);
-    return Array.from(map.values());
-  }, [state.userArticles]);
+  const persist = useCallback((patch: Partial<PersistedState> | ((s: PersistedState) => PersistedState)) => {
+    setState((s) => (typeof patch === "function" ? patch(s) : { ...s, ...patch }));
+  }, []);
 
+  const allArticles = state.articles;
+  const userArticles = useMemo(
+    () => allArticles.filter((a) => a.authorId === state.user?.id),
+    [allArticles, state.user]
+  );
   const publishedArticles = useMemo(
     () =>
       allArticles
@@ -162,82 +137,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [allArticles]
   );
 
-  const persist = useCallback((patch: Partial<PersistedState> | ((s: PersistedState) => PersistedState)) => {
-    setState((s) => (typeof patch === "function" ? patch(s) : { ...s, ...patch }));
-  }, []);
-
-  const notify = useCallback(
-    (n: Omit<AppNotification, "id" | "read" | "createdAt">) => {
-      persist((s) => ({
-        ...s,
-        notifications: [
-          {
-            ...n,
-            id: uid("n"),
-            read: false,
-            createdAt: new Date().toISOString(),
-          },
-          ...s.notifications,
-        ].slice(0, 40),
-      }));
-    },
-    [persist]
-  );
-
   const signIn = useCallback(
-    (email: string, name?: string) => {
-      const existing = state.users.find(
-        (u) => u.email.toLowerCase() === email.toLowerCase()
-      );
-      const staff = authors.find(
-        (a) => a.name.toLowerCase() === (name || email).toLowerCase()
-      );
-      const user: User =
-        existing ||
-        (staff
-          ? {
-              ...staff,
-              email: email.toLowerCase(),
-            }
-          : {
-              id: uid("user"),
-              name: name?.trim() || email.split("@")[0],
-              email: email.toLowerCase(),
-              bio: "Writer on TechPulse.",
-              avatar: `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(
-                name || email
-              )}`,
-              role: "Member",
-            });
-
-      persist((s) => ({
-        ...s,
-        user,
-        users: s.users.some((u) => u.id === user.id)
-          ? s.users.map((u) => (u.id === user.id ? user : u))
-          : [...s.users, user],
-      }));
+    async (email: string, name?: string) => {
+      const { user } = await api<{ user: User }>("/api/auth/signin", {
+        method: "POST",
+        body: JSON.stringify({ email, name }),
+      });
+      await refresh();
       return user;
     },
-    [persist, state.users]
+    [refresh]
   );
 
-  const signOut = useCallback(() => persist({ user: null }), [persist]);
+  const signOut = useCallback(async () => {
+    await api("/api/auth/signout", { method: "POST" });
+    await refresh();
+  }, [refresh]);
 
-  const updateProfile = useCallback(
-    (patch: Partial<User>) => {
-      persist((s) => {
-        if (!s.user) return s;
-        const user = { ...s.user, ...patch };
-        return {
-          ...s,
-          user,
-          users: s.users.map((u) => (u.id === user.id ? user : u)),
-        };
-      });
-    },
-    [persist]
-  );
+  const updateProfile = useCallback((patch: Partial<User>) => {
+    persist((s) => {
+      if (!s.user) return s;
+      const user = { ...s.user, ...patch };
+      return {
+        ...s,
+        user,
+        users: s.users.map((u) => (u.id === user.id ? { ...u, ...patch } : u)),
+      };
+    });
+    void api("/api/me", { method: "PATCH", body: JSON.stringify(patch) });
+  }, [persist]);
 
   const clap = useCallback(
     (articleId: string) => {
@@ -254,6 +182,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           },
         };
       });
+      void api(`/api/articles/${articleId}/clap`, { method: "POST" });
     },
     [persist]
   );
@@ -266,7 +195,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ? s.bookmarks.filter((id) => id !== articleId)
           : [...s.bookmarks, articleId];
         const lists = s.lists.map((list) =>
-          list.id === "reading-list"
+          list.name === "Reading list"
             ? {
                 ...list,
                 articleIds: has
@@ -277,6 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         );
         return { ...s, bookmarks, lists };
       });
+      void api(`/api/articles/${articleId}/bookmark`, { method: "POST" });
     },
     [persist]
   );
@@ -298,16 +228,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             : [...s.followingAuthors, authorId],
         };
       });
-      if (state.user && !state.followingAuthors.includes(authorId)) {
-        const author = authors.find((a) => a.id === authorId);
-        notify({
-          type: "follow",
-          text: `You followed ${author?.name ?? "a writer"}. Their new stories will appear in Following.`,
-          href: `/author/${authorId}`,
-        });
-      }
+      void api(`/api/authors/${authorId}/follow`, { method: "POST" }).then(() => refresh());
     },
-    [notify, persist, state.followingAuthors, state.user]
+    [persist, refresh]
   );
 
   const toggleFollowTopic = useCallback(
@@ -318,25 +241,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ? s.followingTopics.filter((t) => t !== topic)
           : [...s.followingTopics, topic],
       }));
+      void api(`/api/topics/${topic}/follow`, { method: "POST" });
     },
     [persist]
   );
 
   const addResponse = useCallback(
     (articleId: string, body: string) => {
-      persist((s) => {
-        if (!s.user || !body.trim()) return s;
-        const comment: ResponseComment = {
-          id: uid("r"),
-          articleId,
-          authorId: s.user.id,
-          authorName: s.user.name,
-          authorAvatar: s.user.avatar,
-          body: body.trim(),
-          createdAt: new Date().toISOString(),
-          claps: 0,
-        };
-        return { ...s, responses: [...s.responses, comment] };
+      if (!body.trim()) return;
+      void api<{ response: ResponseComment }>(`/api/articles/${articleId}/responses`, {
+        method: "POST",
+        body: JSON.stringify({ body }),
+      }).then(({ response }) => {
+        persist((s) => ({ ...s, responses: [response, ...s.responses] }));
       });
     },
     [persist]
@@ -345,8 +262,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const clapResponse = useCallback(
     (responseId: string) => {
       persist((s) => {
-        if (!s.user) return s;
-        if (s.responseClaps[responseId]) return s;
+        if (!s.user || s.responseClaps[responseId]) return s;
         return {
           ...s,
           responseClaps: { ...s.responseClaps, [responseId]: 1 },
@@ -355,22 +271,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ),
         };
       });
+      void api(`/api/responses/${responseId}/clap`, { method: "POST" });
     },
     [persist]
   );
 
   const addHighlight = useCallback(
     (articleId: string, text: string, note = "") => {
-      persist((s) => {
-        if (!s.user || !text.trim()) return s;
-        const h: Highlight = {
-          id: uid("h"),
-          articleId,
-          text: text.trim(),
-          note,
-          createdAt: new Date().toISOString(),
-        };
-        return { ...s, highlights: [h, ...s.highlights] };
+      if (!text.trim()) return;
+      void api<{ highlight: Highlight }>("/api/highlights", {
+        method: "POST",
+        body: JSON.stringify({ articleId, text, note }),
+      }).then(({ highlight }) => {
+        persist((s) => ({ ...s, highlights: [highlight, ...s.highlights] }));
       });
     },
     [persist]
@@ -378,28 +291,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const removeHighlight = useCallback(
     (id: string) => {
-      persist((s) => ({
-        ...s,
-        highlights: s.highlights.filter((h) => h.id !== id),
-      }));
+      persist((s) => ({ ...s, highlights: s.highlights.filter((h) => h.id !== id) }));
+      void api(`/api/highlights/${id}`, { method: "DELETE" });
     },
     [persist]
   );
 
   const createList = useCallback(
     (name: string) => {
-      persist((s) => ({
-        ...s,
-        lists: [
-          ...s.lists,
-          {
-            id: uid("list"),
-            name: name.trim() || "Untitled list",
-            articleIds: [],
-            createdAt: new Date().toISOString(),
-          },
-        ],
-      }));
+      void api<{ list: ReadingList }>("/api/lists", {
+        method: "POST",
+        body: JSON.stringify({ name }),
+      }).then(({ list }) => {
+        persist((s) => ({ ...s, lists: [...s.lists, list] }));
+      });
     },
     [persist]
   );
@@ -419,6 +324,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             : list
         ),
       }));
+      void api(`/api/lists/${listId}/items`, {
+        method: "POST",
+        body: JSON.stringify({ articleId }),
+      });
     },
     [persist]
   );
@@ -428,10 +337,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...s,
       notifications: s.notifications.map((n) => ({ ...n, read: true })),
     }));
+    void api("/api/notifications/read", { method: "POST" });
   }, [persist]);
 
   const saveArticle = useCallback(
-    (input: {
+    async (input: {
       id?: string;
       title: string;
       subtitle: string;
@@ -442,59 +352,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       membersOnly: boolean;
       status: ArticleStatus;
     }) => {
-      if (!state.user) throw new Error("Sign in to write");
-      const content = textToHtml(input.content);
-      const excerpt =
-        input.subtitle ||
-        content.replace(/<[^>]+>/g, " ").trim().slice(0, 180);
-      const existing = input.id
-        ? state.userArticles.find((a) => a.id === input.id)
-        : undefined;
-      const article: Article = {
-        id: existing?.id ?? uid("a"),
-        slug: existing?.slug ?? `${slugify(input.title) || "untitled"}-${Date.now().toString(36)}`,
-        title: input.title.trim() || "Untitled",
-        subtitle: input.subtitle.trim(),
-        excerpt,
-        content,
-        coverImage:
-          input.coverImage.trim() ||
-          "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop",
-        category: input.category,
-        tags: input.tags
-          .split(",")
-          .map((t) => t.trim())
-          .filter(Boolean),
-        authorId: state.user.id,
-        publishedAt: existing?.publishedAt ?? new Date().toISOString(),
-        readingTime: estimateReadingTime(content),
-        status: input.status,
-        membersOnly: input.membersOnly,
-      };
-      persist((s) => ({
-        ...s,
-        userArticles: s.userArticles.some((a) => a.id === article.id)
-          ? s.userArticles.map((a) => (a.id === article.id ? article : a))
-          : [...s.userArticles, article],
-      }));
-      if (input.status === "published") {
-        notify({
-          type: "publish",
-          text: `Your story “${article.title}” is live.`,
-          href: `/article/${article.slug}`,
-        });
-      }
+      const { article } = await api<{ article: Article }>("/api/articles", {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+      await refresh();
       return article;
     },
-    [notify, persist, state.user, state.userArticles]
+    [refresh]
   );
 
   const deleteArticle = useCallback(
     (id: string) => {
-      persist((s) => ({
-        ...s,
-        userArticles: s.userArticles.filter((a) => a.id !== id),
-      }));
+      persist((s) => ({ ...s, articles: s.articles.filter((a) => a.id !== id) }));
+      void api(`/api/articles/${id}`, { method: "DELETE" });
     },
     [persist]
   );
@@ -506,7 +377,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const getAuthor = useCallback(
     (id: string) =>
-      authors.find((a) => a.id === id) ||
       state.users.find((u) => u.id === id) ||
       (state.user?.id === id ? state.user : undefined),
     [state.user, state.users]
@@ -517,6 +387,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     ready,
     publishedArticles,
     allArticles,
+    userArticles,
     signIn,
     signOut,
     updateProfile,

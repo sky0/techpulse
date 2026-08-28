@@ -2,7 +2,17 @@
 
 A Medium-style publishing platform focused exclusively on technical writing — AI, frontend, backend, DevOps, security, mobile, and data science.
 
-Social features (claps, follows, bookmarks, drafts) persist in your browser via localStorage.
+Social features (claps, follows, bookmarks, drafts) persist in **PostgreSQL**.
+
+## Database
+
+PostgreSQL 16 + Prisma. Copy `.env.example` to `.env` and set `DATABASE_URL`.
+
+```bash
+# local Postgres, then:
+npx prisma db push
+npm run db:seed
+```
 
 ## Features
 
@@ -25,6 +35,8 @@ Not included (Medium business products): paid subscriptions, Partner Program pay
 
 ```bash
 npm install
+npx prisma db push
+npm run db:seed
 npm run dev
 ```
 

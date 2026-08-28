@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Category {
+  ai
+  frontend
+  backend
+  devops
+  security
+  mobile
+  data
+}
+
+enum ArticleStatus {
+  draft
+  published
+}
+
+enum NotificationType {
+  follow
+  clap
+  response
+  publish
+  highlight
+}
+
+model User {
+  id        String   @id
+  email     String   @unique
+  name      String
+  bio       String   @default("")
+  avatar    String
+  role      String   @default("Member")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  articles      Article[]
+  claps         Clap[]
+  bookmarks     Bookmark[]
+  lists         ReadingList[]
+  following     FollowAuthor[]  @relation("Follower")
+  followers     FollowAuthor[]  @relation("Following")
+  topicFollows  FollowTopic[]
+  responses     Response[]
+  responseClaps ResponseClap[]
+  highlights    Highlight[]
+  notifications Notification[]
+}
+
+model Article {
+  id          String        @id
+  slug        String        @unique
+  title       String
+  subtitle    String        @default("")
+  excerpt     String
+  content     String
+  coverImage  String
+  category    Category
+  tags        String[]
+  authorId    String
+  author      User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  publishedAt DateTime      @default(now())
+  readingTime Int
+  featured    Boolean       @default(false)
+  status      ArticleStatus @default(published)
+  membersOnly Boolean       @default(false)
+  clapSeed    Int           @default(0)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  claps      Clap[]
+  bookmarks  Bookmark[]
+  listItems  ReadingListItem[]
+  responses  Response[]
+  highlights Highlight[]
+}
+
+model Clap {
+  userId    String
+  articleId String
+  count     Int     @default(1)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+}
+
+model Bookmark {
+  userId    String
+  articleId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
+}
+
+model ReadingList {
+  id        String            @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime          @default(now())
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     ReadingListItem[]
+}
+
+model ReadingListItem {
+  listId    String
+  articleId String
+  list      ReadingList @relation(fields: [listId], references: [id], onDelete: Cascade)
+  article   Article     @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([listId, articleId])
+}
+
+model FollowAuthor {
+  followerId  String
+  followingId String
+  follower    User   @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User   @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followingId])
+}
+
+model FollowTopic {
+  userId String
+  topic  Category
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, topic])
+}
+
+model Response {
+  id        String         @id
+  articleId String
+  authorId  String
+  body      String
+  createdAt DateTime       @default(now())
+  article   Article        @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  author    User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  claps     ResponseClap[]
+}
+
+model ResponseClap {
+  userId     String
+  responseId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  response   Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, responseId])
+}
+
+model Highlight {
+  id        String   @id @default(cuid())
+  userId    String
+  articleId String
+  text      String
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  text      String
+  href      String
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
