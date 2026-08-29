@@ -38,9 +38,12 @@ export function Footer() {
             </h3>
             <ul className="space-y-2 text-sm text-stone-600 dark:text-stone-400">
               <li><Link href="/explore" className="hover:text-blue-600 dark:hover:text-blue-400">Explore</Link></li>
-              <li><Link href="/write" className="hover:text-blue-600 dark:hover:text-blue-400">Write</Link></li>
-              <li><Link href="/me/library" className="hover:text-blue-600 dark:hover:text-blue-400">Library</Link></li>
-              <li><Link href="/signin" className="hover:text-blue-600 dark:hover:text-blue-400">Sign in</Link></li>
+              <li><Link href="/publications" className="hover:text-blue-600 dark:hover:text-blue-400">Publications</Link></li>
+              <li><Link href="/trending" className="hover:text-blue-600 dark:hover:text-blue-400">Trending</Link></li>
+              <li><Link href="/membership" className="hover:text-blue-600 dark:hover:text-blue-400">Membership</Link></li>
+              <li><Link href="/about" className="hover:text-blue-600 dark:hover:text-blue-400">About</Link></li>
+              <li><Link href="/help" className="hover:text-blue-600 dark:hover:text-blue-400">Help</Link></li>
+              <li><Link href="/privacy" className="hover:text-blue-600 dark:hover:text-blue-400">Privacy</Link></li>
             </ul>
           </div>
         </div>

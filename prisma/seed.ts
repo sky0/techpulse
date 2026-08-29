@@ -79,8 +79,40 @@ async function main() {
     });
   }
 
+  await prisma.publication.upsert({
+    where: { id: "systems-weekly" },
+    update: { name: "Systems Weekly" },
+    create: {
+      id: "systems-weekly",
+      slug: "systems-weekly",
+      name: "Systems Weekly",
+      description: "Infrastructure, Rust, Kubernetes, and the craft of reliable systems.",
+      coverImage:
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop",
+      editorId: "sarah-chen",
+    },
+  });
+  await prisma.publication.upsert({
+    where: { id: "the-ai-stack" },
+    update: { name: "The AI Stack" },
+    create: {
+      id: "the-ai-stack",
+      slug: "the-ai-stack",
+      name: "The AI Stack",
+      description: "Practical LLM engineering, evals, and data infrastructure.",
+      coverImage:
+        "https://images.unsplash.com/photo-1677442136019-21780ecad995?w=1200&h=600&fit=crop",
+      editorId: "marcus-rivera",
+    },
+  });
+  await prisma.article.update({ where: { id: "1" }, data: { publicationId: "systems-weekly" } });
+  await prisma.article.update({ where: { id: "5" }, data: { publicationId: "systems-weekly" } });
+  await prisma.article.update({ where: { id: "2" }, data: { publicationId: "the-ai-stack" } });
+  await prisma.article.update({ where: { id: "7" }, data: { publicationId: "the-ai-stack" } });
+  await prisma.article.update({ where: { id: "8" }, data: { membersOnly: true } });
+
   console.log(
-    `Seeded ${authors.length} writers, ${articles.length} articles, ${seedResponses.length} responses.`
+    `Seeded ${authors.length} writers, ${articles.length} articles, ${seedResponses.length} responses, 2 publications.`
   );
 }
 

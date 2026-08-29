@@ -12,8 +12,11 @@ interface ArticleCardProps {
 }
 
 export function ArticleCard({ article, featured = false }: ArticleCardProps) {
-  const { getAuthor } = useStore();
+  const { getAuthor, publications } = useStore();
   const author = getAuthor(article.authorId);
+  const publication = article.publicationId
+    ? publications.find((p) => p.id === article.publicationId)
+    : undefined;
 
   if (featured) {
     return (
@@ -29,9 +32,14 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
           />
         </div>
         <div>
-          <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${CATEGORY_COLORS[article.category]}`}>
-            {formatCategory(article.category)}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${CATEGORY_COLORS[article.category]}`}>
+              {formatCategory(article.category)}
+            </span>
+            {publication && (
+              <span className="text-xs font-medium text-green-700">{publication.name}</span>
+            )}
+          </div>
           <h2 className="mt-4 text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors sm:text-3xl">
             {article.title}
           </h2>
@@ -73,9 +81,12 @@ export function ArticleCard({ article, featured = false }: ArticleCardProps) {
         />
       </div>
       <div className="mt-4 flex-1">
-        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${CATEGORY_COLORS[article.category]}`}>
-          {formatCategory(article.category)}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${CATEGORY_COLORS[article.category]}`}>
+            {formatCategory(article.category)}
+          </span>
+          {publication && <span className="text-xs text-green-700">{publication.name}</span>}
+        </div>
         <h3 className="mt-2 text-lg font-semibold text-stone-900 dark:text-stone-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-2">
           {article.title}
         </h3>

@@ -15,6 +15,7 @@ import type {
   ArticleStatus,
   Category,
   Highlight,
+  Publication,
   ReadingList,
   ResponseComment,
   User,
@@ -34,6 +35,12 @@ interface PersistedState {
   highlights: Highlight[];
   notifications: AppNotification[];
   responseClaps: Record<string, number>;
+  publications: Publication[];
+  followingPublications: string[];
+  mutedAuthors: string[];
+  readingHistory: string[];
+  followerCounts: Record<string, number>;
+  followingCounts: Record<string, number>;
 }
 
 const emptyState: PersistedState = {
@@ -50,6 +57,12 @@ const emptyState: PersistedState = {
   highlights: [],
   notifications: [],
   responseClaps: {},
+  publications: [],
+  followingPublications: [],
+  mutedAuthors: [],
+  readingHistory: [],
+  followerCounts: {},
+  followingCounts: {},
 };
 
 interface StoreValue extends PersistedState {
@@ -66,6 +79,9 @@ interface StoreValue extends PersistedState {
   isBookmarked: (articleId: string) => boolean;
   toggleFollowAuthor: (authorId: string) => void;
   toggleFollowTopic: (topic: Category) => void;
+  toggleFollowPublication: (publicationId: string) => void;
+  muteAuthor: (authorId: string) => void;
+  recordHistory: (articleId: string) => void;
   addResponse: (articleId: string, body: string) => void;
   clapResponse: (responseId: string) => void;
   addHighlight: (articleId: string, text: string, note?: string) => void;
@@ -246,6 +262,40 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [persist]
   );
 
+  const toggleFollowPublication = useCallback(
+    (publicationId: string) => {
+      persist((s) => ({
+        ...s,
+        followingPublications: s.followingPublications.includes(publicationId)
+          ? s.followingPublications.filter((id) => id !== publicationId)
+          : [...s.followingPublications, publicationId],
+      }));
+      void api(`/api/publications/${publicationId}/follow`, { method: "POST" });
+    },
+    [persist]
+  );
+
+  const muteAuthor = useCallback(
+    (authorId: string) => {
+      persist((s) => ({
+        ...s,
+        mutedAuthors: s.mutedAuthors.includes(authorId)
+          ? s.mutedAuthors.filter((id) => id !== authorId)
+          : [...s.mutedAuthors, authorId],
+      }));
+      void api(`/api/authors/${authorId}/mute`, { method: "POST" });
+    },
+    [persist]
+  );
+
+  const recordHistory = useCallback((articleId: string) => {
+    persist((s) => ({
+      ...s,
+      readingHistory: [articleId, ...s.readingHistory.filter((id) => id !== articleId)].slice(0, 50),
+    }));
+    void api("/api/history", { method: "POST", body: JSON.stringify({ articleId }) });
+  }, [persist]);
+
   const addResponse = useCallback(
     (articleId: string, body: string) => {
       if (!body.trim()) return;
@@ -397,6 +447,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     isBookmarked,
     toggleFollowAuthor,
     toggleFollowTopic,
+    toggleFollowPublication,
+    muteAuthor,
+    recordHistory,
     addResponse,
     clapResponse,
     addHighlight,

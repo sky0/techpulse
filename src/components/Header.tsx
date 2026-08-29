@@ -42,6 +42,9 @@ export function Header() {
           <Link href="/following" className="text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100">
             Following
           </Link>
+          <Link href="/publications" className="text-sm font-medium text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100">
+            Publications
+          </Link>
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
@@ -96,7 +99,9 @@ export function Header() {
                     <MenuLink href={`/author/${user.id}`} onClick={() => setMenuOpen(false)}>Profile</MenuLink>
                     <MenuLink href="/me/stories" onClick={() => setMenuOpen(false)}>Stories</MenuLink>
                     <MenuLink href="/me/library" onClick={() => setMenuOpen(false)}>Library</MenuLink>
+                    <MenuLink href="/history" onClick={() => setMenuOpen(false)}>Reading history</MenuLink>
                     <MenuLink href="/me/stats" onClick={() => setMenuOpen(false)}>Stats</MenuLink>
+                    <MenuLink href="/membership" onClick={() => setMenuOpen(false)}>Membership</MenuLink>
                     <MenuLink href="/settings" onClick={() => setMenuOpen(false)}>Settings</MenuLink>
                     <button
                       type="button"

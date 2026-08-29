@@ -20,16 +20,18 @@ npm run db:seed
 - Write, save drafts, and publish stories
 - Claps (hold to add up to 50, like Medium)
 - Responses (comments) with claps
-- Follow writers and topics
-- For you / Following / Featured feeds
-- Bookmarks, named reading lists, and highlights
+- Follow writers, topics, and **publications**
+- For you / Following / Featured feeds (muted writers are hidden from For you)
+- Bookmarks, named reading lists, highlights, and **reading history**
+- Profile **activity** (claps / highlights / responses; can be hidden in Settings)
+- Mute writers from their profile
 - Reading progress bar, share, related stories
 - Notifications, writer stats, and profile settings
-- Members-only stories (gated behind sign-in in this demo)
-- Search, tags, categories, author profiles
-- Staff picks and who-to-follow sidebar
+- **Members-only** stories (free demo membership)
+- Search, tags, categories, author profiles, **trending**
+- About / Help / Privacy
 
-Not included (Medium business products): paid subscriptions, Partner Program payouts, publications as org accounts, audio narration, and official apps.
+Not included (Medium business products): paid subscriptions, Partner Program payouts, audio narration, and official apps.
 
 ## Getting Started
 
@@ -41,6 +43,15 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+## Docker
+
+See **[DOCKER.md](./DOCKER.md)**.
+
+```bash
+docker compose up --build
+docker compose --profile seed run --rm seed
+```
 
 ## Deploy on Hostinger
 

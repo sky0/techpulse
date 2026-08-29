@@ -6,13 +6,14 @@ import {
   toHighlight,
   toList,
   toNotification,
+  toPublication,
   toResponse,
   toUser,
 } from "@/lib/serialize";
 
 export async function loadBootstrap() {
   const userId = await getSessionUserId();
-  const [articles, users, responses] = await Promise.all([
+  const [articles, users, responses, publications] = await Promise.all([
     prisma.article.findMany({
       include: { claps: true },
       orderBy: { publishedAt: "desc" },
@@ -22,6 +23,7 @@ export async function loadBootstrap() {
       include: { author: true, claps: true },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.publication.findMany({ include: { articles: { select: { id: true } } } }),
   ]);
 
   const visibleArticles = articles.filter(
@@ -41,9 +43,21 @@ export async function loadBootstrap() {
   let highlights: ReturnType<typeof toHighlight>[] = [];
   let notifications: ReturnType<typeof toNotification>[] = [];
   let responseClaps: Record<string, number> = {};
+  let followingPublications: string[] = [];
+  let mutedAuthors: string[] = [];
+  let readingHistory: string[] = [];
+  let followerCounts: Record<string, number> = {};
+  let followingCounts: Record<string, number> = {};
+
+  const [followerGroups, followingGroups] = await Promise.all([
+    prisma.followAuthor.groupBy({ by: ["followingId"], _count: { followingId: true } }),
+    prisma.followAuthor.groupBy({ by: ["followerId"], _count: { followerId: true } }),
+  ]);
+  followerCounts = Object.fromEntries(followerGroups.map((g) => [g.followingId, g._count.followingId]));
+  followingCounts = Object.fromEntries(followingGroups.map((g) => [g.followerId, g._count.followerId]));
 
   if (user) {
-    const [clapRows, bookmarkRows, listRows, follows, topics, highlightRows, notifRows, rClaps] =
+    const [clapRows, bookmarkRows, listRows, follows, topics, highlightRows, notifRows, rClaps, pubFollows, mutes, history] =
       await Promise.all([
         prisma.clap.findMany({ where: { userId: user.id } }),
         prisma.bookmark.findMany({ where: { userId: user.id } }),
@@ -64,6 +78,13 @@ export async function loadBootstrap() {
           take: 40,
         }),
         prisma.responseClap.findMany({ where: { userId: user.id } }),
+        prisma.followPublication.findMany({ where: { userId: user.id } }),
+        prisma.muteAuthor.findMany({ where: { userId: user.id } }),
+        prisma.readingHistory.findMany({
+          where: { userId: user.id },
+          orderBy: { readAt: "desc" },
+          take: 50,
+        }),
       ]);
 
     clapsByUser = Object.fromEntries(clapRows.map((c) => [c.articleId, c.count]));
@@ -74,6 +95,9 @@ export async function loadBootstrap() {
     highlights = highlightRows.map(toHighlight);
     notifications = notifRows.map(toNotification);
     responseClaps = Object.fromEntries(rClaps.map((c) => [c.responseId, 1]));
+    followingPublications = pubFollows.map((f) => f.publicationId);
+    mutedAuthors = mutes.map((m) => m.authorId);
+    readingHistory = history.map((h) => h.articleId);
   }
 
   return {
@@ -90,5 +114,11 @@ export async function loadBootstrap() {
     highlights,
     notifications,
     responseClaps,
+    publications: publications.map(toPublication),
+    followingPublications,
+    mutedAuthors,
+    readingHistory,
+    followerCounts,
+    followingCounts,
   };
 }

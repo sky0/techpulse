@@ -9,24 +9,39 @@ import { useStore } from "@/lib/store";
 type Tab = "for-you" | "following" | "featured";
 
 export function HomeFeed({ initialTab }: { initialTab?: Tab }) {
-  const { user, publishedArticles, followingAuthors, followingTopics } = useStore();
+  const {
+    user,
+    publishedArticles,
+    followingAuthors,
+    followingTopics,
+    followingPublications,
+    mutedAuthors,
+  } = useStore();
   const [tab, setTab] = useState<Tab>(initialTab ?? (user ? "for-you" : "featured"));
 
-  const featured = publishedArticles.filter((a) => a.featured);
-  const following = publishedArticles.filter(
-    (a) => followingAuthors.includes(a.authorId) || followingTopics.includes(a.category)
+  const visible = useMemo(
+    () => publishedArticles.filter((a) => !mutedAuthors.includes(a.authorId)),
+    [publishedArticles, mutedAuthors]
+  );
+  const featured = visible.filter((a) => a.featured);
+  const following = visible.filter(
+    (a) =>
+      followingAuthors.includes(a.authorId) ||
+      followingTopics.includes(a.category) ||
+      (a.publicationId != null && followingPublications.includes(a.publicationId))
   );
   const forYou = useMemo(() => {
-    if (!user) return publishedArticles;
-    const scored = publishedArticles.map((a) => {
+    if (!user) return visible;
+    const scored = visible.map((a) => {
       let score = 0;
       if (followingAuthors.includes(a.authorId)) score += 5;
+      if (a.publicationId && followingPublications.includes(a.publicationId)) score += 4;
       if (followingTopics.includes(a.category)) score += 3;
       if (a.featured) score += 1;
       return { a, score };
     });
     return scored.sort((x, y) => y.score - x.score || new Date(y.a.publishedAt).getTime() - new Date(x.a.publishedAt).getTime()).map((s) => s.a);
-  }, [user, publishedArticles, followingAuthors, followingTopics]);
+  }, [user, visible, followingAuthors, followingTopics, followingPublications]);
 
   const items =
     tab === "featured" ? featured : tab === "following" ? following : forYou;
@@ -60,7 +75,7 @@ export function HomeFeed({ initialTab }: { initialTab?: Tab }) {
         {tab === "following" && following.length === 0 && (
           <div className="py-16 text-center">
             <p className="text-stone-600 dark:text-stone-400">
-              Follow writers and topics to build this feed.
+              Follow writers, topics, and publications to build this feed.
             </p>
             <Link href="/explore" className="mt-4 inline-block text-sm font-medium text-green-700">
               Discover writers

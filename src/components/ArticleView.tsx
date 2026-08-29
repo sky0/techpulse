@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { ArticleContent } from "@/components/ArticleContent";
 import { CategoryPill } from "@/components/CategoryPill";
@@ -10,13 +11,15 @@ import { Responses } from "@/components/Responses";
 import { RelatedArticles } from "@/components/RelatedArticles";
 import { formatDate } from "@/lib/utils";
 import Link from "next/link";
+import type { Article } from "@/types";
 
 export function ArticleView({ slug }: { slug: string }) {
-  const { getArticle, getAuthor, highlights, removeHighlight, user, ready } = useStore();
+  const { getArticle, user, ready } = useStore();
+  const article = getArticle(slug);
+
   if (!ready) {
     return <p className="py-24 text-center text-stone-500">Loading story…</p>;
   }
-  const article = getArticle(slug);
   if (!article || (article.status === "draft" && article.authorId !== user?.id)) {
     return (
       <div className="py-24 text-center">
@@ -28,8 +31,29 @@ export function ArticleView({ slug }: { slug: string }) {
     );
   }
 
+  return <ArticleBody article={article} />;
+}
+
+function ArticleBody({ article }: { article: Article }) {
+  const {
+    getAuthor,
+    highlights,
+    removeHighlight,
+    user,
+    publications,
+    recordHistory,
+  } = useStore();
   const author = getAuthor(article.authorId);
+  const publication = article.publicationId
+    ? publications.find((p) => p.id === article.publicationId)
+    : undefined;
   const mine = highlights.filter((h) => h.articleId === article.id);
+  const canRead =
+    !article.membersOnly || article.authorId === user?.id || Boolean(user?.isMember);
+
+  useEffect(() => {
+    if (user && article.status !== "draft") recordHistory(article.id);
+  }, [user, article.id, article.status, recordHistory]);
 
   return (
     <article className="relative">
@@ -46,7 +70,15 @@ export function ArticleView({ slug }: { slug: string }) {
       </div>
 
       <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-        <div className="flex items-center gap-3">
+        {publication && (
+          <Link
+            href={`/publication/${publication.slug}`}
+            className="text-sm font-medium text-green-700 hover:underline"
+          >
+            {publication.name}
+          </Link>
+        )}
+        <div className="mt-3 flex items-center gap-3">
           <CategoryPill category={article.category} href={`/category/${article.category}`} />
           {article.status === "draft" && (
             <span className="text-xs uppercase tracking-wide text-amber-600">Draft</span>
@@ -99,19 +131,22 @@ export function ArticleView({ slug }: { slug: string }) {
           <ArticleToolbar articleId={article.id} title={article.title} slug={article.slug} />
         </div>
 
-        {article.membersOnly && !user ? (
+        {canRead ? (
+          <div className="mt-10">
+            <ArticleContent content={article.content} />
+          </div>
+        ) : (
           <div className="mt-10 rounded-2xl border border-yellow-300 bg-yellow-50 p-8 text-center dark:border-yellow-800 dark:bg-yellow-950/40">
             <p className="font-semibold">This story is for members.</p>
             <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
-              Sign in to keep reading — TechPulse membership is free in this demo.
+              Become a TechPulse member to keep reading. Membership is free in this demo.
             </p>
-            <Link href="/signin" className="mt-4 inline-block rounded-full bg-stone-900 px-5 py-2 text-sm text-white">
-              Sign in to continue
+            <Link
+              href={user ? "/membership" : "/signin?next=/membership"}
+              className="mt-4 inline-block rounded-full bg-stone-900 px-5 py-2 text-sm text-white"
+            >
+              {user ? "Become a member" : "Sign in to continue"}
             </Link>
-          </div>
-        ) : (
-          <div className="mt-10">
-            <ArticleContent content={article.content} />
           </div>
         )}
 
@@ -158,8 +193,12 @@ export function ArticleView({ slug }: { slug: string }) {
           </div>
         )}
 
-        <Responses articleId={article.id} />
-        <RelatedArticles article={article} />
+        {canRead && (
+          <>
+            <Responses articleId={article.id} />
+            <RelatedArticles article={article} />
+          </>
+        )}
       </div>
     </article>
   );

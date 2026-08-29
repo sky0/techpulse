@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { authors } from "@/data/authors";
 import { useStore } from "@/lib/store";
-import { FollowAuthorButton, FollowTopicButton } from "@/components/FollowButton";
+import { FollowAuthorButton, FollowPublicationButton, FollowTopicButton } from "@/components/FollowButton";
 import { CATEGORIES, CATEGORY_LABELS } from "@/types";
 
 export function WhoToFollow() {
-  const { followingAuthors, user, publishedArticles, clapTotals } = useStore();
+  const { followingAuthors, followingPublications, user, publishedArticles, clapTotals, publications } =
+    useStore();
   const suggestions = authors.filter((a) => a.id !== user?.id && !followingAuthors.includes(a.id)).slice(0, 4);
 
   const trending = [...publishedArticles]
@@ -52,6 +53,30 @@ export function WhoToFollow() {
             ))}
           </div>
         </div>
+
+      {publications.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold">
+            <Link href="/publications" className="hover:underline">
+              Publications
+            </Link>
+          </h3>
+          <ul className="mt-4 space-y-4">
+            {publications
+              .filter((p) => !followingPublications.includes(p.id))
+              .slice(0, 3)
+              .map((p) => (
+                <li key={p.id} className="flex items-start justify-between gap-3">
+                  <Link href={`/publication/${p.slug}`}>
+                    <p className="text-sm font-medium">{p.name}</p>
+                    <p className="line-clamp-2 text-xs text-stone-500">{p.description}</p>
+                  </Link>
+                  <FollowPublicationButton publicationId={p.id} />
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
 
       <div>
         <h3 className="text-sm font-semibold">Who to follow</h3>

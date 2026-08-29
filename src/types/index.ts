@@ -19,6 +19,18 @@ export interface Author {
 
 export interface User extends Author {
   email: string;
+  showActivity?: boolean;
+  isMember?: boolean;
+}
+
+export interface Publication {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  coverImage: string;
+  editorId: string;
+  articleIds: string[];
 }
 
 export interface Article {
@@ -37,6 +49,7 @@ export interface Article {
   featured?: boolean;
   status?: ArticleStatus;
   membersOnly?: boolean;
+  publicationId?: string | null;
 }
 
 export interface ResponseComment {
@@ -63,6 +76,7 @@ export interface ReadingList {
   name: string;
   articleIds: string[];
   createdAt: string;
+  isPublic?: boolean;
 }
 
 export interface AppNotification {

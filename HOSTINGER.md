@@ -94,6 +94,19 @@ Put Nginx in front and proxy to port 3000. Attach SSL with Hostinger or Certbot.
 
 ---
 
+## Option 4 — Docker
+
+On a VPS (including Hostinger VPS) with Docker:
+
+```bash
+docker compose up --build -d
+docker compose --profile seed run --rm seed
+```
+
+Details: **[DOCKER.md](./DOCKER.md)**. Point Nginx (or Hostinger’s proxy) at port 3000.
+
+---
+
 ## After it is live
 
 Stories, accounts, claps, follows, and lists live in **PostgreSQL**. Shared-hosting static export cannot use the database — use Node.js web app or a VPS with `DATABASE_URL`.

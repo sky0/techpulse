@@ -31,26 +31,33 @@ enum NotificationType {
 }
 
 model User {
-  id        String   @id
-  email     String   @unique
-  name      String
-  bio       String   @default("")
-  avatar    String
-  role      String   @default("Member")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id
+  email        String   @unique
+  name         String
+  bio          String   @default("")
+  avatar       String
+  role         String   @default("Member")
+  showActivity Boolean  @default(true)
+  isMember     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  articles      Article[]
-  claps         Clap[]
-  bookmarks     Bookmark[]
-  lists         ReadingList[]
-  following     FollowAuthor[]  @relation("Follower")
-  followers     FollowAuthor[]  @relation("Following")
-  topicFollows  FollowTopic[]
-  responses     Response[]
-  responseClaps ResponseClap[]
-  highlights    Highlight[]
-  notifications Notification[]
+  articles       Article[]
+  claps          Clap[]
+  bookmarks      Bookmark[]
+  lists          ReadingList[]
+  following      FollowAuthor[]       @relation("Follower")
+  followers      FollowAuthor[]       @relation("Following")
+  topicFollows   FollowTopic[]
+  responses      Response[]
+  responseClaps  ResponseClap[]
+  highlights     Highlight[]
+  notifications  Notification[]
+  publications   Publication[]
+  pubFollows     FollowPublication[]
+  mutes          MuteAuthor[]         @relation("Muter")
+  mutedBy        MuteAuthor[]         @relation("Muted")
+  history        ReadingHistory[]
 }
 
 model Article {
@@ -69,9 +76,11 @@ model Article {
   readingTime Int
   featured    Boolean       @default(false)
   status      ArticleStatus @default(published)
-  membersOnly Boolean       @default(false)
-  clapSeed    Int           @default(0)
-  createdAt   DateTime      @default(now())
+  membersOnly   Boolean       @default(false)
+  clapSeed      Int           @default(0)
+  publicationId String?
+  publication   Publication?  @relation(fields: [publicationId], references: [id], onDelete: SetNull)
+  createdAt     DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
   claps      Clap[]
@@ -79,6 +88,7 @@ model Article {
   listItems  ReadingListItem[]
   responses  Response[]
   highlights Highlight[]
+  history    ReadingHistory[]
 }
 
 model Clap {
@@ -105,6 +115,7 @@ model ReadingList {
   id        String            @id @default(cuid())
   userId    String
   name      String
+  isPublic  Boolean           @default(false)
   createdAt DateTime          @default(now())
   user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   items     ReadingListItem[]
@@ -176,4 +187,44 @@ model Notification {
   read      Boolean          @default(false)
   createdAt DateTime         @default(now())
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Publication {
+  id          String               @id
+  slug        String               @unique
+  name        String
+  description String
+  coverImage  String
+  editorId    String
+  editor      User                 @relation(fields: [editorId], references: [id], onDelete: Cascade)
+  articles    Article[]
+  follows     FollowPublication[]
+}
+
+model FollowPublication {
+  userId         String
+  publicationId  String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publication    Publication  @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+
+  @@id([userId, publicationId])
+}
+
+model MuteAuthor {
+  userId   String
+  authorId String
+  user     User   @relation("Muter", fields: [userId], references: [id], onDelete: Cascade)
+  author   User   @relation("Muted", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@id([userId, authorId])
+}
+
+model ReadingHistory {
+  userId    String
+  articleId String
+  readAt    DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, articleId])
 }

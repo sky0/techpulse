@@ -22,6 +22,8 @@ export function toUser(u: DbUser): User {
     bio: u.bio,
     avatar: u.avatar,
     role: u.role,
+    showActivity: u.showActivity,
+    isMember: u.isMember,
   };
 }
 
@@ -54,6 +56,7 @@ export function toArticle(
     featured: a.featured,
     status: a.status,
     membersOnly: a.membersOnly,
+    publicationId: a.publicationId,
   };
 }
 
@@ -106,6 +109,27 @@ export function toList(list: {
     name: list.name,
     createdAt: list.createdAt.toISOString(),
     articleIds: list.items.map((i) => i.articleId),
+    isPublic: Boolean((list as { isPublic?: boolean }).isPublic),
+  };
+}
+
+export function toPublication(p: {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  coverImage: string;
+  editorId: string;
+  articles: { id: string }[];
+}): import("@/types").Publication {
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    description: p.description,
+    coverImage: p.coverImage,
+    editorId: p.editorId,
+    articleIds: p.articles.map((a) => a.id),
   };
 }
 

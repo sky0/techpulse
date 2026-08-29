@@ -31,6 +31,32 @@ export function FollowAuthorButton({ authorId, compact = false }: { authorId: st
   );
 }
 
+export function FollowPublicationButton({ publicationId }: { publicationId: string }) {
+  const { user, followingPublications, toggleFollowPublication } = useStore();
+  const router = useRouter();
+  const following = followingPublications.includes(publicationId);
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (!user) {
+          router.push("/signin");
+          return;
+        }
+        toggleFollowPublication(publicationId);
+      }}
+      className={`rounded-full px-4 py-1.5 text-sm font-medium ${
+        following
+          ? "border border-stone-300 text-stone-700 dark:border-stone-600"
+          : "bg-green-700 text-white hover:bg-green-800"
+      }`}
+    >
+      {following ? "Following" : "Follow"}
+    </button>
+  );
+}
+
 export function FollowTopicButton({ topic }: { topic: Category }) {
   const { user, followingTopics, toggleFollowTopic } = useStore();
   const router = useRouter();
